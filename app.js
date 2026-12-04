@@ -22,19 +22,41 @@ let driveToken = null;
 
 let db = { calls: [], active: null, employee: "Brendan T", week: "" };
 
+function isValidCall(call) {
+  return Boolean(call && typeof call === "object" && typeof call.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(call.date) && typeof call.start === "string" && /^\d{2}:\d{2}$/.test(call.start) && typeof call.end === "string" && /^\d{2}:\d{2}$/.test(call.end) && typeof call.problem === "string" && typeof call.resolution === "string");
+}
+
 function save() {
+  try {
+    const previous = localStorage.getItem(STORAGE_KEY);
+    if (previous) {
+      const parsed = JSON.parse(previous);
+      if (parsed && Array.isArray(parsed.calls)) localStorage.setItem(STORAGE_KEY + ".backup", previous);
+    }
+  } catch {}
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   $("saved").textContent = "Saved on this device";
 }
 
 function load() {
+  const raw = localStorage.getItem(STORAGE_KEY) || "{}";
   try {
-    db = { ...db, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+    db = { ...db, ...JSON.parse(raw) };
   } catch {
+    try { localStorage.setItem(STORAGE_KEY + ".corrupt", raw); } catch {}
     db = { calls: [], active: null, employee: "Brendan T", week: "" };
   }
 
-  if (!Array.isArray(db.calls)) db.calls = [];
+  if (!Array.isArray(db.calls)) {
+    try { localStorage.setItem(STORAGE_KEY + ".corrupt", raw); } catch {}
+    db.calls = [];
+  } else {
+    const kept = db.calls.filter(isValidCall);
+    if (kept.length !== db.calls.length) {
+      try { localStorage.setItem(STORAGE_KEY + ".corrupt", raw); } catch {}
+      db.calls = kept;
+    }
+  }
 
   if (!db.week) {
     const date = new Date();
@@ -471,7 +493,7 @@ async function restore(file) {
 
   try {
     const restored = JSON.parse(await file.text());
-    if (!Array.isArray(restored.calls)) throw new Error("Invalid saved copy.");
+    if (!restored || !Array.isArray(restored.calls) || !restored.calls.every(isValidCall)) throw new Error("Invalid saved copy.");
     db = restored;
     $("employee").value = db.employee || "Brendan T";
     $("weekEnding").value = db.week || "";
@@ -585,7 +607,7 @@ async function restoreFromDrive() {
     if (!response.ok) throw new Error(`Could not download the Google Drive backup (${response.status}).`);
 
     const restored = await response.json();
-    if (!Array.isArray(restored.calls)) throw new Error("Invalid Google Drive backup.");
+    if (!restored || !Array.isArray(restored.calls) || !restored.calls.every(isValidCall)) throw new Error("Invalid Google Drive backup.");
 
     if (db.calls.length && !confirm(`Replace the ${db.calls.length} local call${db.calls.length === 1 ? "" : "s"} with the Google Drive backup?`)) {
       setDriveStatus("Google Drive restore cancelled.");
