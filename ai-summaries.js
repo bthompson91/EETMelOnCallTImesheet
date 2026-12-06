@@ -1,6 +1,6 @@
 "use strict";
 (() => {
- const FORMAT=6,DONE='Updated. AI summaries can be wrong; verify important details against original notes.',BUILT='Summary built from your entries on this device.';
+ const FORMAT=6,DONE='Updated. Verify important details against original notes.',BUILT='Summary built from your entries on this device.';
  const el=id=>document.getElementById(id),source=c=>JSON.stringify([c.problem,c.resolution]);
  function cycle(c){const [y,m,d]=c.date.split('-').map(Number),t=new Date(Date.UTC(y,m-1,d)),day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day-(day===0&&timeMinutes(c.start)<540?7:0));return t.toISOString().slice(0,10);}
  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],PHRASE={overnight:'overnight',early:'in the early morning',day:'during the day',evening:'in the evening'};
@@ -15,7 +15,7 @@
   const lead=total===1?'I took one call on '+day+', '+PHRASE[tb[0][0]]+'.':days.size===1?'All '+plural(total,'call')+' were on '+day+', mostly '+when+'.':'My workload was concentrated on '+day+', with '+dayCount+' of '+total+' calls, mostly '+when+'.';
   const venueLine=tv.length===1?'The venue was '+tv[0]+'.':'The main venues were '+list(tv)+'.';
   const items=[];if(sick)items.push('staff sickness in '+plural(sick,'call'));if(uber)items.push('Uber requests in '+plural(uber,'call'));if(crew)items.push('First Class Crew or Show Support in '+plural(crew,'call'));if(paper)items.push('paperwork or booklets in '+plural(paper,'call'));
-  const second=items.length?'My notes mention '+list(items)+'. These are mentions, not confirmed outcomes.':'My notes record no staff sickness, Uber, cross-hire or paperwork calls.';
+  const second=items.length?'My notes mention '+list(items)+'.':'My notes record no staff sickness, Uber, cross-hire or paperwork calls.';
   return {text:lead+' '+venueLine+'\n\n'+second,venues:tv,day,total,dayCount,days:days.size,when,whenPlain,venueLine,items:list(items),hasMentions:items.length>0};}
  const panel=document.createElement('div');panel.className='card';panel.innerHTML='<h3>Weekly handover</h3><label>On-call cycle<select id="aiCycle"></select></label><p id="aiWeekly"></p><div class="buttons"><button id="copySummary" type="button">Copy summary</button><button id="polishSummary" type="button">Rewrite summary</button></div><label class="check"><input id="aiConsent" type="checkbox">Build summary automatically when Stats opens</label><p id="aiStatus" role="status"></p>';document.querySelector('#statsPage h2').after(panel);
  const select=el('aiCycle'),consent=el('aiConsent'),status=el('aiStatus'),weekly=el('aiWeekly'),copyButton=el('copySummary'),polishButton=el('polishSummary');consent.checked=localStorage.getItem('oncall.aiConsent.v1')==='yes';

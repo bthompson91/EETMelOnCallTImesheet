@@ -1,6 +1,6 @@
 "use strict";
 (() => {
- const version='0.5.32';document.querySelector('.version').textContent='v'+version;
+ const version='0.5.33';document.querySelector('.version').textContent='v'+version;
  const token=window.__oncallAssetToken||new URL(location.href).searchParams.get('_refresh')||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
  const css=new URL('styles.css',location.href);css.searchParams.set('_asset',token);document.querySelector('link[rel="stylesheet"]').href=css.href;
  document.getElementById('refresh').addEventListener('click',event=>{
@@ -19,10 +19,10 @@
  localStorage.setItem('oncall.aiConsent.v1','yes');
  load('app.js').then(()=>load('drive-fix.js')).then(()=>load('summary-templates.js')).then(()=>load('ai-summaries.js')).then(()=>{
   const input=document.getElementById('aiConsent');input.checked=true;input.closest('label').style.display='none';
-  document.getElementById('aiWeekly').closest('.card').querySelector('h3').textContent='AI weekly summary';
+  document.getElementById('aiWeekly').closest('.card').querySelector('h3').textContent='Weekly summary';
   const disclosure='When enabled, problem/resolution notes for the selected cycle, including names within them, are sent to Google when updating. Original entries stay unchanged.';
   document.querySelectorAll('#statsPage p').forEach(p=>{if(p.textContent.trim()===disclosure)p.remove();});
-  const status=document.getElementById('aiStatus'),completed='Updated. AI summaries can be wrong; verify important details against original notes.';
+  const status=document.getElementById('aiStatus'),completed='Updated. Verify important details against original notes.';
   const formatStatus=()=>{status.style.fontStyle=status.textContent.trim()===completed?'italic':'normal';};
   new MutationObserver(formatStatus).observe(status,{childList:true,characterData:true,subtree:true});formatStatus();
   return load('call-reasons.js');
