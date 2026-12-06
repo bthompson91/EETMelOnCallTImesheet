@@ -363,6 +363,7 @@ function saveStart(event) {
   db.active = { id: crypto.randomUUID(), date: dateISO(), start: nowTime(), caller, venue, problem };
   save();
   renderHome();
+  $("uberVouchers").classList.add("hidden");
   showPage("clock");
 }
 
@@ -384,7 +385,6 @@ function updateFinishScreen() {
   const isAttended = $("attended").checked;
   $("onsite").classList.toggle("hidden", !isAttended);
   $("minimum").classList.toggle("hidden", !isAttended);
-  $("uberVouchers").classList.toggle("hidden", !(active && (mentionsUber(active.problem) || mentionsUber($("resolution").value))));
 
   if (isAttended) {
     const firstToday = !db.calls.some((call) => call.attended && call.date === active.date);
@@ -408,6 +408,7 @@ function saveFinish(event) {
     return;
   }
 
+  const needsUber = mentionsUber(db.active.problem) || mentionsUber(resolution);
   db.calls.push({
     ...db.active, end: nowTime(), resolution,
     attended: $("attended").checked, onStart: onsiteStart, onEnd: onsiteEnd
@@ -418,6 +419,7 @@ function saveFinish(event) {
   renderHome();
   renderEntries();
   renderStats();
+  $("uberVouchers").classList.toggle("hidden", !needsUber);
   showPage("clock");
 }
 
@@ -702,7 +704,6 @@ function initialise() {
   $("clockButton").addEventListener("click", beginStart);
   $("startForm").addEventListener("submit", saveStart);
   $("finishForm").addEventListener("submit", saveFinish);
-  $("resolution").addEventListener("input", updateFinishScreen);
   $("editForm").addEventListener("submit", saveEdit);
   $("attended").addEventListener("change", updateFinishScreen);
   $("editAttended").addEventListener("change", () => {
