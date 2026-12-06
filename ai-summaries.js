@@ -1,6 +1,6 @@
 "use strict";
 (() => {
- const FORMAT=9,DONE='Updated. Verify important details against original notes.',BUILT='Summary built from your entries on this device.';
+ const FORMAT=10,DONE='Updated. Verify important details against original notes.',BUILT='Summary built from your entries on this device.';
  const el=id=>document.getElementById(id),source=c=>JSON.stringify([c.problem,c.resolution]);
  function cycle(c){const [y,m,d]=c.date.split('-').map(Number),t=new Date(Date.UTC(y,m-1,d)),day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day-(day===0&&timeMinutes(c.start)<540?7:0));return t.toISOString().slice(0,10);}
  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],PHRASE={overnight:'overnight',early:'in the early morning',day:'during the day',evening:'in the evening'};
@@ -8,16 +8,16 @@
  const dayOf=c=>{const [y,m,d]=c.date.split('-').map(Number);return DAYS[new Date(Date.UTC(y,m-1,d)).getUTCDay()];},bandOf=c=>{const t=timeMinutes(c.start);return t<360?'overnight':t<540?'early':t<1020?'day':'evening';};
  const top=m=>[...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),add=(m,k)=>m.set(k,(m.get(k)||0)+1);
  const SHORT=['Sickness','Staffing','Equipment','Booklets','Uber / transport','Shift / roster queries','Other / unclear'];
- function build(calls){const total=calls.length,days=new Map(),bands=new Map(),venues=new Map(),cats=[0,0,0,0,0,0,0];
+ function build(calls){const total=calls.length,days=new Map(),venues=new Map(),cats=[0,0,0,0,0,0,0];
   const classifyFull=(typeof window!=='undefined'&&typeof window.classifyCallReasonFull==='function')?window.classifyCallReasonFull:null;
   const classifyProb=(typeof window!=='undefined'&&typeof window.classifyCallReason==='function')?window.classifyCallReason:null;
   const classifyFn=classifyFull?c=>classifyFull(c.problem,c.resolution):classifyProb?c=>classifyProb(c.problem):null;
   const mentions=classifyFn?null:{sick:0,uber:0,crew:0,paper:0};
-  for(const c of calls){const t=(c.problem||'')+' '+(c.resolution||'');add(days,dayOf(c));add(bands,bandOf(c));add(venues,short(c.venue));if(classifyFn)cats[classifyFn(c)]++;else{if(/\bsick/i.test(t))mentions.sick++;if(/\buber/i.test(t))mentions.uber++;if(/\bfcc\b|first class crew|\bshs\b|show support/i.test(t))mentions.crew++;if(/booklet|paperwork/i.test(t))mentions.paper++;}}
-  const [[day,dayCount]]=top(days),tb=top(bands).slice(0,total<3?1:2),tv=top(venues).slice(0,4).map(x=>x[0]);
+  for(const c of calls){const t=(c.problem||'')+' '+(c.resolution||'');add(days,dayOf(c));add(venues,short(c.venue));if(classifyFn)cats[classifyFn(c)]++;else{if(/\bsick/i.test(t))mentions.sick++;if(/\buber/i.test(t))mentions.uber++;if(/\bfcc\b|first class crew|\bshs\b|show support/i.test(t))mentions.crew++;if(/booklet|paperwork/i.test(t))mentions.paper++;}}
+  const [[day,dayCount]]=top(days),dayBands=new Map();for(const c of calls)if(dayOf(c)===day)add(dayBands,bandOf(c));const tb=top(dayBands).slice(0,dayCount<3?1:2),tv=top(venues).slice(0,4).map(x=>x[0]);
   const when=list(tb.map(([b,n])=>PHRASE[b]+' ('+plural(n,'call')+')'));
   const whenPlain=list(tb.map(([b])=>PHRASE[b]));
-  const lead=total===1?'I took one call on '+day+', '+PHRASE[tb[0][0]]+'.':days.size===1?'All '+plural(total,'call')+' were on '+day+', mostly '+when+'.':'My workload was concentrated on '+day+', with '+dayCount+' of '+total+' calls, mostly '+when+'.';
+  const lead=total===1?'I took one call on '+day+', '+PHRASE[tb[0][0]]+'.':days.size===1?day+' was my busiest day, with '+dayCount+' of '+total+' calls, mostly '+when+'.':'My workload was concentrated on '+day+', with '+dayCount+' of '+total+' calls, mostly '+when+'.';
   const venueLine=tv.length===1?'The venue was '+tv[0]+'.':'The main venues were '+list(tv)+'.';
   let second='',topName='',topNameLower='',topCount=0,rest='',catCount=0,breakdown='';
   if(classifyFn){const ranked=cats.map((n,i)=>[i,n]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);catCount=ranked.length;const [[ti,tn]]=ranked;topName=SHORT[ti];topNameLower=topName.toLowerCase();topCount=tn;rest=list(ranked.slice(1).map(([i,n])=>SHORT[i].toLowerCase()+' with '+plural(n,'call')));breakdown=catCount===1?topName+' accounted for all '+plural(total,'call')+'.':topName+' led the week with '+plural(topCount,'call')+', followed by '+rest+'.';second=breakdown;}
@@ -33,7 +33,7 @@
  const panel=document.createElement('div');panel.className='card';panel.innerHTML='<h3>Weekly handover</h3><label>On-call cycle<select id="aiCycle"></select></label><p id="aiWeekly"></p><div class="buttons"><button id="copySummary" type="button">Copy summary</button><button id="polishSummary" type="button">Rewrite summary</button></div><label class="check"><input id="aiConsent" type="checkbox">Build summary automatically when Stats opens</label><p id="aiStatus" role="status"></p>';document.querySelector('#statsPage h2').after(panel);
  const select=el('aiCycle'),consent=el('aiConsent'),status=el('aiStatus'),weekly=el('aiWeekly'),copyButton=el('copySummary'),polishButton=el('polishSummary');consent.checked=localStorage.getItem('oncall.aiConsent.v1')==='yes';
  copyButton.addEventListener('click',async()=>{const text=weekly.textContent.trim();if(!text||text==='Weekly handover not generated yet.'){status.textContent='No summary available to copy yet.';return;}try{await navigator.clipboard.writeText(text);copyButton.textContent='Copied';setTimeout(()=>copyButton.textContent='Copy summary',1800);}catch(error){status.textContent='Could not copy summary: '+error.message;}});
- const callsFor=key=>db.calls.filter(c=>cycle(c)===key),signature=calls=>JSON.stringify([FORMAT,'template-v4',typeof window.classifyCallReasonFull==='function'?'full':'prob',calls.map(c=>[c.id,c.venue,c.date,c.start,c.end,source(c)]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
+ const callsFor=key=>db.calls.filter(c=>cycle(c)===key),signature=calls=>JSON.stringify([FORMAT,'template-v5',typeof window.classifyCallReasonFull==='function'?'full':'prob',calls.map(c=>[c.id,c.venue,c.date,c.start,c.end,source(c)]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
  function sync(){const previous=select.value,keys=[...new Set(db.calls.map(cycle))].sort().reverse();select.replaceChildren(...keys.map(key=>{const end=new Date(key+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+7);return new Option(key+' 09:00 → '+end.toISOString().slice(0,10)+' 09:00 Melbourne',key);}));if(keys.includes(previous))select.value=previous;else if(db.week){const end=new Date(db.week+'T00:00:00Z');end.setUTCDate(end.getUTCDate()-6);if(!Number.isNaN(end.getTime())&&keys.includes(end.toISOString().slice(0,10)))select.value=end.toISOString().slice(0,10);}}
  function display(){const calls=callsFor(select.value),cached=db.aiWeeks?.[select.value];weekly.textContent=!calls.length?'No completed calls in this cycle.':cached?.source===signature(calls)?cached.text:'Weekly handover not generated yet.';}
  const bands=[['00:00–06:00',360,'#6cc8ff'],['06:00–09:00',540,'#61dda0'],['09:00–12:00',720,'#aa8cff'],['12:00–17:00',1020,'#ff8c7a'],['17:00–24:00',1440,'#ffd36e']],oldStats=renderStats;
@@ -45,7 +45,7 @@
  const fill=(t,m)=>t.replace(/\{(\w+)\}/g,(match,key)=>key in m?String(m[key]):match);
  function rewrite(){const key=select.value,calls=callsFor(key),saved=db.aiWeeks?.[key],stamp=signature(calls);if(!saved||saved.source!==stamp||!saved.template){status.textContent='Open Stats to build the summary first.';return;}
   const T=window.SUMMARY_TEMPLATES;if(!T){status.textContent='Summary templates did not load. The template summary was kept.';return;}
-  const made=build(calls);if(!made.catCount){status.textContent='Call reasons did not load. The template summary was kept.';return;}const p1=made.total===1?pick(T.p1c):made.days===1?pick(T.p1b):pick(T.p1a),p2=made.catCount===1?pick(T.p2a):pick(T.p2b),p3=made.longCount?pick(made.longCount===1?T.p3a:T.p3b):'',out=fill(p1,made)+'\n\n'+fill(p2,made)+(p3?'\n\n'+fill(p3,made):''),problem=verify(made.text,out,made);
+  const made=build(calls);if(!made.catCount){status.textContent='Call reasons did not load. The template summary was kept.';return;}const p1=made.total===1?pick(T.p1c):pick(T.p1a),p2=made.catCount===1?pick(T.p2a):pick(T.p2b),p3=made.longCount?pick(made.longCount===1?T.p3a:T.p3b):'',out=fill(p1,made)+'\n\n'+fill(p2,made)+(p3?'\n\n'+fill(p3,made):''),problem=verify(made.text,out,made);
   if(problem){status.textContent='The rewritten summary was rejected ('+problem+'). The template summary was kept.';return;}
   db.aiWeeks[key]={...saved,text:out,polished:true,model:'templates',generatedAt:new Date().toISOString()};save();display();status.textContent=DONE;}
  polishButton.addEventListener('click',()=>{rewrite();});
