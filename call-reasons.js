@@ -31,6 +31,7 @@
   [/\bcancel\w*|called off|no-?show/i,0],
  ];
  function classify(problem){const text=String(problem||'');for(const [re,category] of RULES){if(re.test(text))return category;}return 6;}
+ window.classifyCallReason=classify; // the weekly summary counts calls by reason with this
  const box=document.createElement('div');box.className='chartbox';
  box.innerHTML='<h3>Call reasons</h3><p>Selected on-call cycle · one primary reason per call</p><div id="reasonChart"></div><p id="reasonStatus" role="status"></p>';
  document.querySelector('#statsPage .charts').append(box);
