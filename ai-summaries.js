@@ -9,9 +9,11 @@
  const top=m=>[...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),add=(m,k)=>m.set(k,(m.get(k)||0)+1);
  const SHORT=['Sickness','Staffing','Equipment','Booklets','Uber / transport','Shift / roster queries','Other / unclear'];
  function build(calls){const total=calls.length,days=new Map(),bands=new Map(),venues=new Map(),cats=[0,0,0,0,0,0,0];
-  const classifyFn=(typeof window!=='undefined'&&typeof window.classifyCallReason==='function')?window.classifyCallReason:null;
+  const classifyFull=(typeof window!=='undefined'&&typeof window.classifyCallReasonFull==='function')?window.classifyCallReasonFull:null;
+  const classifyProb=(typeof window!=='undefined'&&typeof window.classifyCallReason==='function')?window.classifyCallReason:null;
+  const classifyFn=classifyFull?c=>classifyFull(c.problem,c.resolution):classifyProb?c=>classifyProb(c.problem):null;
   const mentions=classifyFn?null:{sick:0,uber:0,crew:0,paper:0};
-  for(const c of calls){const t=(c.problem||'')+' '+(c.resolution||'');add(days,dayOf(c));add(bands,bandOf(c));add(venues,short(c.venue));if(classifyFn)cats[classifyFn(c.problem)]++;else{if(/\bsick/i.test(t))mentions.sick++;if(/\buber/i.test(t))mentions.uber++;if(/\bfcc\b|first class crew|\bshs\b|show support/i.test(t))mentions.crew++;if(/booklet|paperwork/i.test(t))mentions.paper++;}}
+  for(const c of calls){const t=(c.problem||'')+' '+(c.resolution||'');add(days,dayOf(c));add(bands,bandOf(c));add(venues,short(c.venue));if(classifyFn)cats[classifyFn(c)]++;else{if(/\bsick/i.test(t))mentions.sick++;if(/\buber/i.test(t))mentions.uber++;if(/\bfcc\b|first class crew|\bshs\b|show support/i.test(t))mentions.crew++;if(/booklet|paperwork/i.test(t))mentions.paper++;}}
   const [[day,dayCount]]=top(days),tb=top(bands).slice(0,total<3?1:2),tv=top(venues).slice(0,4).map(x=>x[0]);
   const when=list(tb.map(([b,n])=>PHRASE[b]+' ('+plural(n,'call')+')'));
   const whenPlain=list(tb.map(([b])=>PHRASE[b]));
